@@ -1,5 +1,3 @@
-#![feature(allocator_api)]
-
 use std::{
     alloc::{AllocError, Allocator},
     ptr::{slice_from_raw_parts_mut, NonNull},
@@ -34,18 +32,36 @@ unsafe impl Allocator for CustomAllocator {
         let size = layout.size();
         let mut buffer = self.buffer.lock().unwrap();
 
+        let base_ptr = buffer.buffer.as_mut_ptr();
+        let base_addr = base_ptr as usize;
+
+        // 未使用領域の先頭アドレス
+        let current_head_addr = base_addr
+            .checked_add(buffer.current_head)
+            .ok_or(AllocError)?;
+
+        // アラインメントを切り上げる
+        let aligned_addr = current_head_addr.next_multiple_of(layout.align());
+
+        // 要求されるアラインメントを満たすために進める量
+        let padding = aligned_addr - current_head_addr;
+
+        // 割り当てに必要な容量
+        let total = padding.checked_add(size).ok_or(AllocError)?;
+
         // 空き容量がなくなってたらエラー
-        let capacity = buffer.buffer.capacity() - buffer.current_head;
-        if capacity < size {
+        let capacity = buffer.buffer.capacity().saturating_sub(buffer.current_head);
+        if capacity < total {
             return Err(AllocError);
         }
 
         println!("Allocate: {:?}", layout);
 
         // 使用した領域を進める
-        buffer.current_head += size;
-        buffer.buffer.as_mut_ptr();
-        let slice = slice_from_raw_parts_mut(buffer.buffer.as_mut_ptr(), size);
+        buffer.current_head += total;
+
+        let ptr = unsafe { base_ptr.add(aligned_addr - base_addr) };
+        let slice = slice_from_raw_parts_mut(ptr, size);
         Ok(NonNull::<[u8]>::new(slice).unwrap())
     }
 

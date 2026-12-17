@@ -33,11 +33,12 @@ ash = { version = "0.38.0", default-features = false, features = [
 bytemuck = "*"
 naga = { version = "25", features = ["glsl-in", "spv-out", "wgsl-out"]}
 notify = "*"
-tonic = "0.5"
-tonic-build = "0.5"
+tonic = "0.14"
+tonic-prost = "0.14"
+tonic-prost-build = "0.14"
 tokio = { version = "1", features = ["full"] }
 tokio-stream = "*"
-prost = "0.8.0"
+prost = "0.14.0"
 regex = "*"
 winit = { version = "0.30" }
 wgpu = { version = "22.1.0", features = ["spirv"] }
